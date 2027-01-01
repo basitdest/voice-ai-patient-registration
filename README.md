@@ -6,13 +6,13 @@ The agent is called **Clara**. A caller dials a real U.S. number, Clara collects
 
 | | |
 | --- | --- |
-| **Phone number to call** | `<PHONE_NUMBER>` |
-| **API base URL** | `<API_BASE_URL>` |
-| **Dashboard** | `<API_BASE_URL>/dashboard` |
-| **Interactive API docs (Swagger)** | `<API_BASE_URL>/docs` |
-| **Repository** | `<REPOSITORY_URL>` |
+| **Phone number to call** | **+1 (978) 363-9109** |
+| **API base URL** | **https://jail-window-ash-owns.trycloudflare.com** |
+| **Dashboard** | **https://jail-window-ash-owns.trycloudflare.com/dashboard** |
+| **Interactive API docs (Swagger)** | **https://jail-window-ash-owns.trycloudflare.com/docs** |
+| **Repository** | **https://github.com/basitdest/voice-ai-patient-registration** |
 
-> The angle-bracket placeholders above are filled in after deployment and Vapi provisioning. Everything else in this README is already true of the code in this repository. No authentication is needed to call the number or use the API for this review.
+> **Hosting note:** the live API is served from my development machine through a Cloudflare quick tunnel, so the URL above only answers while that machine and the tunnel are running. If it stops responding, the tunnel has expired: ping me and I will restart it, or run the project locally with the [quick start](#quick-start-local). Restarting takes one command (`scripts\start_public_demo.ps1 -Provision`) which also re-points the Vapi assistant at the new URL. Everything else in this README is true of the code in this repository. No authentication is needed to call the number or use the API for this review; please use fictional data only.
 
 ---
 
@@ -260,7 +260,7 @@ All settings are read from environment variables, or from `.env` in the working 
 
 ## REST API
 
-Base URL: `<API_BASE_URL>` (local: `http://localhost:8000`). Every response, success or failure, uses the same envelope:
+Base URL: the API base URL in the table at the top of this README (local: `http://localhost:8000`). Every response, success or failure, uses the same envelope:
 
 ```json
 { "data": { "...": "..." }, "error": null }
@@ -448,7 +448,7 @@ Table `call_logs` (bonus, for transcripts):
 - **Webhook:** assistant-level `server.url = <PUBLIC_BASE_URL>/voice/vapi`, with `X-Webhook-Secret` sent in `server.headers` when `VOICE_WEBHOOK_SECRET` is set. Tool definitions have no separate server, so they all use this URL.
 - **Server messages:** `tool-calls`, `end-of-call-report`, `status-update`. (Setting this list replaces Vapi's defaults, so the two messages the webhook needs are listed explicitly.)
 - **Analysis:** `analysisPlan.summaryPlan.enabled = true` so the end-of-call report includes a short summary for the dashboard.
-- **Hang-up:** a built-in `endCall` tool whose `request-start` message is the goodbye, in English and Spanish.
+- **Hang-up:** a built-in `endCall` tool whose `request-start` message is the goodbye, in English and Spanish. The tool deliberately carries no top-level `description`: Vapi rejects the assistant payload with `each value in tools.property description should not exist` when the built-in Hang Up tool has one, so the system prompt explains when to hang up instead.
 
 The full prompt, with the reasoning behind each section as a header comment, is in [`app/voice/prompt.py`](app/voice/prompt.py). Run `python scripts/provision_vapi.py --dry-run` to print the exact payload that is sent to Vapi.
 
@@ -609,7 +609,7 @@ The tests run against a throwaway SQLite file and never call Vapi or the network
 
 ## Deployment
 
-The service is a single stateless container/process; only the database needs to persist. Three paths, in order of what I would use:
+The service is a single stateless container/process; only the database needs to persist. The live submission currently runs behind the Cloudflare quick tunnel described at the top of this README; when it moves to a permanent host, the Vapi assistant only needs its webhook URL updated (`PUBLIC_BASE_URL` then `scripts/provision_vapi.py`). Three deployment paths, in order of what I would use:
 
 ### Option A — Render (Blueprint included)
 
@@ -691,7 +691,7 @@ Re-run the script whenever `PUBLIC_BASE_URL`, `CLINIC_NAME`, the prompt, the too
 
 ## Trying the live agent
 
-Call `<PHONE_NUMBER>` and try any of these:
+Call **+1 (978) 363-9109** and try any of these:
 
 1. **Happy path, required fields only.** "Hi, I'd like to register as a new patient." Give a name, say the caller-ID number is fine (or give another 10-digit number), a date of birth, sex, skip email, give a street address with no apartment, city, state (try saying "Illinois" rather than "IL"), and a ZIP code. Decline the optional offer. Confirm. Expect *"You're all set, [First Name]."* followed by one goodbye. Then check the dashboard or `GET /patients`.
 2. **Optional opt-in.** On the offer, say "Yes, I have insurance and an emergency contact." Provide a provider, a member ID (letters and numbers), a contact name and phone, and a preferred language. Confirm that all of it is read back and saved.
@@ -739,6 +739,7 @@ Transcripts and summaries are also persisted in `call_logs`, so the dashboard's 
 ## Trade-offs and known limitations
 
 - **Vapi-managed providers depend on the account's billing setup.** The assistant uses Vapi's default OpenAI, Deepgram, and Vapi-voice integrations. Depending on the Vapi plan, those providers are either billed through Vapi or need a connected provider key in the dashboard. If a provider is rejected when provisioning or on the first call, connect that provider in Vapi Integrations or change the `VAPI_*` settings; no code change is needed.
+- **The live API currently runs behind a Cloudflare quick tunnel from my machine.** It works for calls today, but the hostname is random, changes when the tunnel restarts, and only answers while the machine stays on and awake. That was the fastest way to get a real number wired end to end; for a longer review window, a permanent host (the `render.yaml` / `Dockerfile` in this repository) is the right next step, and `scripts\start_public_demo.ps1 -Provision` shows exactly how to re-point Vapi when the URL changes.
 - **Free-host cold starts.** A sleeping free instance can exceed Vapi's 20-second tool timeout on the first call. I would keep the service warm or use an always-on instance during review.
 - **No authentication or rate limiting on the REST API.** Deliberate for a review-friendly demo; not acceptable for real PHI.
 - **SQLite is the local default; Postgres is expected in the cloud.** On a host with an ephemeral filesystem, the SQLite file disappears on redeploy. `render.yaml` wires Postgres for that reason.
@@ -772,11 +773,20 @@ In rough priority order if this were to continue past the assessment:
 
 ## Submission checklist
 
-- [ ] Deploy the API (Render Blueprint, Railway, or Docker) and set `VOICE_WEBHOOK_SECRET` on the service.
-- [ ] Put the service URL in `PUBLIC_BASE_URL` in `.env` and run `python scripts/provision_vapi.py`.
-- [ ] Call the number and complete the script in [Trying the live agent](#trying-the-live-agent), including at least: required-only registration, optional opt-in, an invalid field, a correction, and a returning-caller update.
-- [ ] Confirm the registered patients appear in the dashboard and via `GET <API_BASE_URL>/patients` after a restart/redeploy (persistence).
-- [ ] Keep the service warm for the review window (free hosts sleep) and keep `.env` out of the repository.
-- [ ] Replace the placeholders in the table at the top of this README with the live phone number, API base URL, dashboard URL, and repository URL.
-- [ ] If the repository is private, grant access to the reviewer emails.
-- [ ] Send the repository URL, phone number, API base URL, and any notes (for example "no auth, demo data only").
+What is done and live for this submission:
+
+- [x] Vapi assistant **Riverside Family Health - Patient Intake** provisioned (model, voice, transcriber, prompt, `lookup_patient`, `save_patient`, `endCall`, webhook URL and `X-Webhook-Secret` header).
+- [x] U.S. inbound number **+1 (978) 363-9109** active and attached to that assistant.
+- [x] API reachable over public HTTPS with `VOICE_WEBHOOK_SECRET` enabled on both sides (verified: `/health` 200, webhook 401 without the secret, 200 with it).
+- [x] `.env` (Vapi key, webhook secret) excluded from git; demo seed data only (fictional patients).
+- [x] 184 automated tests passing.
+- [ ] A permanent host: the URL in the table at the top is a Cloudflare quick tunnel from my machine. If it expires before review, `scripts\start_public_demo.ps1 -Provision` restarts it and re-points Vapi, or deploy with the `render.yaml` / `Dockerfile` in this repository.
+- [ ] Live-call walkthrough of [Trying the live agent](#trying-the-live-agent) with the reviewer's voice (the automated tests cover the webhook and prompt contract, not telephony itself).
+
+What to send the reviewer:
+
+- Repository URL: <https://github.com/basitdest/voice-ai-patient-registration>
+- US phone number to call: **+1 (978) 363-9109**
+- API base URL: **https://jail-window-ash-owns.trycloudflare.com**
+- Dashboard: **https://jail-window-ash-owns.trycloudflare.com/dashboard**
+- Notes: no authentication on purpose for this review; use fictional data only; the API URL is a temporary tunnel that depends on my machine staying online, so ping me if it stops answering.

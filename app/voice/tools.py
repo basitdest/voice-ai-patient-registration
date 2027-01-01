@@ -137,13 +137,14 @@ def build_save_patient_tool() -> dict[str, Any]:
 
 
 def build_end_call_tool(clinic_name: str) -> dict[str, Any]:
-    """Vapi's built-in Hang Up tool with a bilingual goodbye message."""
+    """Vapi's built-in Hang Up tool with a bilingual goodbye message.
+
+    No top-level `description` here: Vapi rejects the assistant payload with
+    "each value in tools.property description should not exist" when the
+    built-in endCall tool carries one. The system prompt explains when to use it.
+    """
     return {
         "type": "endCall",
-        "description": (
-            "End the call. Use only after the registration or update is saved and you have said "
-            "the short confirmation, or when the caller clearly wants to end the call."
-        ),
         "messages": [
             {
                 "type": "request-start",

@@ -114,6 +114,8 @@ def test_hang_up_tool_has_english_and_spanish_goodbyes():
     payload = build_assistant_payload(make_settings())
     hang_up = tools_by_name(payload)["endCall"]
     assert hang_up["type"] == "endCall"
+    # Vapi rejects a top-level description on the built-in endCall tool.
+    assert set(hang_up) == {"type", "messages"}
     message = hang_up["messages"][0]
     assert message["type"] == "request-start"
     variants = {item["language"]: item["text"] for item in message["contents"]}
@@ -200,8 +202,12 @@ def test_upsert_env_file_creates_the_file_when_missing(tmp_path):
     assert env_file.read_text(encoding="utf-8") == "VAPI_ASSISTANT_ID=asst_1\n"
 
 
-def test_provision_dry_run_prints_the_payload_without_network(capsys, monkeypatch):
+def test_provision_dry_run_prints_the_payload_without_network(tmp_path, capsys, monkeypatch):
     module = load_provision_module()
+    # Point ROOT and the working directory at an empty folder so a developer's
+    # local .env (with real keys) is never read by these tests.
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("VAPI_API_KEY", raising=False)
 
     assert module.main(["--dry-run"]) == 0
@@ -210,16 +216,20 @@ def test_provision_dry_run_prints_the_payload_without_network(capsys, monkeypatc
     assert {tool["type"] for tool in payload["model"]["tools"]} == {"function", "endCall"}
 
 
-def test_provision_refuses_to_run_without_api_key(capsys, monkeypatch):
+def test_provision_refuses_to_run_without_api_key(tmp_path, capsys, monkeypatch):
     module = load_provision_module()
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("VAPI_API_KEY", raising=False)
 
     assert module.main([]) == 1
     assert "VAPI_API_KEY" in capsys.readouterr().err
 
 
-def test_provision_refuses_non_https_public_url(capsys, monkeypatch):
+def test_provision_refuses_non_https_public_url(tmp_path, capsys, monkeypatch):
     module = load_provision_module()
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VAPI_API_KEY", "test-key")
     monkeypatch.setenv("PUBLIC_BASE_URL", "http://localhost:8000")
 
