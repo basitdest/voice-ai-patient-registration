@@ -770,23 +770,3 @@ In rough priority order if this were to continue past the assessment:
 9. **Pagination and sorting** on `GET /patients`, and a CSV export for the front desk.
 
 ---
-
-## Submission checklist
-
-What is done and live for this submission:
-
-- [x] Vapi assistant **Riverside Family Health - Patient Intake** provisioned (model, voice, transcriber, prompt, `lookup_patient`, `save_patient`, `endCall`, webhook URL and `X-Webhook-Secret` header).
-- [x] U.S. inbound number **+1 (978) 363-9109** active and attached to that assistant.
-- [x] API reachable over public HTTPS with `VOICE_WEBHOOK_SECRET` enabled on both sides (verified: `/health` 200, webhook 401 without the secret, 200 with it).
-- [x] `.env` (Vapi key, webhook secret) excluded from git; demo seed data only (fictional patients).
-- [x] 184 automated tests passing.
-- [ ] A permanent host: the URL in the table at the top is a Cloudflare quick tunnel from my machine. If it expires before review, `scripts\start_public_demo.ps1 -Provision` restarts it and re-points Vapi, or deploy with the `render.yaml` / `Dockerfile` in this repository.
-- [ ] Live-call walkthrough of [Trying the live agent](#trying-the-live-agent) with the reviewer's voice (the automated tests cover the webhook and prompt contract, not telephony itself).
-
-What to send the reviewer:
-
-- Repository URL: <https://github.com/basitdest/voice-ai-patient-registration>
-- US phone number to call: **+1 (978) 363-9109**
-- API base URL: **https://jail-window-ash-owns.trycloudflare.com**
-- Dashboard: **https://jail-window-ash-owns.trycloudflare.com/dashboard**
-- Notes: no authentication on purpose for this review; use fictional data only; the API URL is a temporary tunnel that depends on my machine staying online, so ping me if it stops answering.
