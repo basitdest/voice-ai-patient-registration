@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Patient Registrations</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Patient Registrations</h1>
+      <p class="subtitle">Records collected through the voice agent and the REST API</p>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">API docs</a>
+      <button class="btn" id="refresh-button" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="Filters">
+      <form id="filter-form" class="filters">
+        <label>
+          <span>Last name</span>
+          <input type="text" name="last_name" placeholder="e.g. Alvarez" autocomplete="off" />
+        </label>
+        <label>
+          <span>Date of birth</span>
+          <input type="text" name="date_of_birth" placeholder="MM/DD/YYYY" autocomplete="off" />
+        </label>
+        <label>
+          <span>Phone number</span>
+          <input type="text" name="phone_number" placeholder="10 digits" autocomplete="off" />
+        </label>
+        <div class="filter-buttons">
+          <button class="btn" type="submit">Search</button>
+          <button class="btn btn-ghost" type="button" id="clear-button">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite">Loading patients…</div>
+
+    <section class="panel" id="list-panel" hidden>
+      <div class="panel-head">
+        <h2>Patients <span class="count" id="patient-count"></span></h2>
+        <p class="hint">Select a row to see full details and call transcripts.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Date of birth</th>
+              <th>Sex</th>
+              <th>Phone</th>
+              <th>City / State</th>
+              <th>Updated (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="patient-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="detail-panel" hidden aria-live="polite">
+      <div class="panel-head detail-head">
+        <div>
+          <h2 id="detail-name"></h2>
+          <p class="hint" id="detail-meta"></p>
+        </div>
+        <button class="btn btn-ghost" type="button" id="close-detail">Close</button>
+      </div>
+      <div class="detail-grid">
+        <div>
+          <h3>Patient record</h3>
+          <dl id="detail-fields" class="fields"></dl>
+        </div>
+        <div>
+          <h3>Call transcripts</h3>
+          <div id="detail-calls"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Read-only view. Create, update, and delete records through the REST API.</span>
+  </footer>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

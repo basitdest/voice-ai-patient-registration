@@ -1,0 +1,47 @@
+# Render Blueprint: one web service plus a Postgres database.
+#
+# 1. Push this repository to GitHub.
+# 2. In Render: New > Blueprint, pick the repository, and fill in the values
+#    Render prompts for (VOICE_WEBHOOK_SECRET must match the one in your local
+#    .env so scripts/provision_vapi.py and the server agree).
+# 3. When the deploy finishes, run scripts/provision_vapi.py locally with
+#    PUBLIC_BASE_URL set to the service's https://<name>.onrender.com URL.
+#
+# Notes:
+# - Render's free web services sleep after inactivity. The first call after a
+#   nap can be slow enough for a voice tool call to time out, so keep the
+#   service warm (see README) or use a paid instance for a live demo.
+# - Free Render Postgres databases expire after their trial window. That is
+#   fine for a take-home review, but move to a paid plan for anything real.
+
+databases:
+  - name: patient-intake-db
+    plan: free
+    databaseName: patient_intake
+    user: patient_intake
+
+services:
+  - type: web
+    name: patient-intake-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DATABASE_URL
+        fromDatabase:
+          name: patient-intake-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CLINIC_NAME
+        value: Riverside Family Health
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: VOICE_WEBHOOK_SECRET
+        sync: false
