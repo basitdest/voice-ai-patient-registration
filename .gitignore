@@ -16,6 +16,9 @@ logs/
 *.db
 *.sqlite3
 
+# Local demo tunnel (cloudflared.exe and logs)
+.tools/
+
 # Tooling
 .pytest_cache/
 .coverage

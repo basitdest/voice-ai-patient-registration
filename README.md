@@ -175,6 +175,7 @@ The voice tool handlers and the REST API call the same service layer and the sam
 │   └── dashboard.js
 ├── scripts/
 │   ├── provision_vapi.py       # Create/update Vapi assistant + phone number (idempotent)
+│   ├── start_public_demo.ps1   # Run locally behind a Cloudflare quick tunnel (Windows)
 │   └── seed.py                 # Seed demo data directly
 ├── tests/
 │   ├── conftest.py             # Test app against a temporary SQLite database
@@ -646,9 +647,15 @@ docker run -p 8000:8000 \
 
 The image runs `uvicorn app.main:app` on `$PORT` (default 8000), installs only runtime requirements, and has a `HEALTHCHECK` against `/health`. Without `DATABASE_URL` it uses SQLite in `/app/data`; mount a volume there or, better, point it at Postgres so data survives container replacement.
 
-### Tunnel for a quick demo
+### Tunnel for a quick demo (Windows)
 
-If you would rather not deploy at all, `cloudflared tunnel --url http://localhost:8000` (or ngrok) gives a public HTTPS URL. Put it in `PUBLIC_BASE_URL`, run the provisioning script, and keep your machine and the tunnel running for the review window. Deploying is more reliable for a scheduled review.
+If you would rather not deploy at all, `scripts/start_public_demo.ps1` starts the API and a free Cloudflare quick tunnel (no Cloudflare account needed, `cloudflared.exe` is downloaded into the git-ignored `.tools/` folder on first use):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -Provision
+```
+
+It prints the public `https://<random>.trycloudflare.com` URL, writes it to `PUBLIC_BASE_URL` in `.env`, and with `-Provision` re-runs the provisioning script so the Vapi assistant points at the new URL. Quick tunnels get a new random URL every time they restart, and they only work while the machine and both processes are running, so this is for trying the agent from your own computer. Stop it with `... -Stop`. Deploying (Option A/B/C above) is more reliable for a scheduled review.
 
 ---
 
