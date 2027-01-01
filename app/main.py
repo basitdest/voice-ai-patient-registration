@@ -1,8 +1,4 @@
-"""FastAPI application entry point.
 
-Run locally with:
-    uvicorn app.main:app --reload
-"""
 
 from __future__ import annotations
 
